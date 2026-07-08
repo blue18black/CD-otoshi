@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CD落とし バトル</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: system-ui, "Hiragino Kaku Gothic ProN", sans-serif;
+    background: linear-gradient(160deg, #ffe8cc, #ffb15c);
+    color: #4a2c0a;
+    user-select: none;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  /* ---------- 共通タイトル ---------- */
+  .app-title {
+    text-align: center;
+    padding: 10px 16px 4px;
+    flex-shrink: 0;
+  }
+  .app-title .sub {
+    color: rgba(120,55,0,0.5);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+  .app-title h1 {
+    margin: 2px 0 0;
+    font-size: 1.4rem;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    background: linear-gradient(90deg, #ff6a00, #ffab00, #ff3d00);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* ---------- ホーム画面 ---------- */
+  #home-screen {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 8px 20px 12px;
+  }
+  .players-row {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .player-panel {
+    flex: 1 1 380px;
+    max-width: 460px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: rgba(255, 244, 229, 0.85);
+    border: 1px solid rgba(200,90,0,0.15);
+    border-radius: 14px;
+    padding: 10px 12px;
+    box-shadow: 0 2px 10px rgba(120,60,0,0.1);
+  }
+  .player-panel.p0 { border-top: 3px solid #e04444; }
+  .player-panel.p1 { border-top: 3px solid #4488ee; }
+  .player-panel h2 {
+    margin: 0 0 8px;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .player-panel.p0 h2 { color: #cc2222; }
+  .player-panel.p1 h2 { color: #1155bb; }
+
+  .preview-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+  .preview-disc {
+    width: 46px; height: 46px;
+    border-radius: 8px;
+    background: #ffddb0 center/cover no-repeat;
+    border: 2px solid rgba(200,90,0,0.2);
+    box-shadow: 0 3px 10px rgba(120,60,0,0.2);
+    flex-shrink: 0;
+  }
+  .preview-text {
+    font-size: 12px;
+    color: rgba(120,55,0,0.65);
+  }
+
+  .thumb-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+    grid-auto-rows: min-content;
+    gap: 6px;
+    overflow-y: auto;
+    padding: 4px;
+    background: rgba(255,140,0,0.08);
+    border-radius: 10px;
+  }
+  .thumb {
+    position: relative;
+    aspect-ratio: 1/1;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    background: #ffd699 center/cover no-repeat;
+    opacity: 0.8;
+    transition: transform 0.12s, opacity 0.12s, border-color 0.12s;
+  }
+  .category-label {
+    grid-column: 1 / -1;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: rgba(150,70,0,0.6);
+    padding: 6px 2px 3px;
+    margin-top: 4px;
+    border-bottom: 1px solid rgba(200,90,0,0.2);
+  }
+  .category-label:first-child { margin-top: 0; }
+  .thumb:hover { opacity: 1; transform: scale(1.06); }
+  .player-panel.p0 .thumb.selected { border-color: #e04444; opacity: 1; box-shadow: 0 0 8px rgba(224,68,68,0.6); }
+  .player-panel.p1 .thumb.selected { border-color: #4488ee; opacity: 1; box-shadow: 0 0 8px rgba(68,136,238,0.6); }
+  .thumb .check {
+    position: absolute; top: 2px; right: 2px;
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    color: #111;
+    font-size: 10px;
+    font-weight: 900;
+    display: none;
+    align-items: center; justify-content: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .thumb.selected .check { display: flex; }
+
+  .start-row {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  #start-btn {
+    padding: 10px 46px;
+    border: none;
+    border-radius: 26px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(135deg, #ff9800, #ff5722);
+    box-shadow: 0 5px 18px rgba(150,60,0,0.3);
+    letter-spacing: 0.05em;
+  }
+
+  .howto {
+    flex-shrink: 0;
+    margin-top: 6px;
+    color: rgba(120,55,0,0.55);
+    font-size: 10px;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  /* ---------- ゲーム画面 ---------- */
+  #game-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    padding: 10px 16px;
+  }
+  .game-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+  }
+  .topbar {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .brand {
+    font-weight: 900;
+    font-size: 0.85rem;
+    color: #a34a00;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+  }
+  .home-btn {
+    padding: 7px 14px;
+    border: 1px solid rgba(200,90,0,0.25);
+    border-radius: 18px;
+    background: #fff3e0;
+    color: #a34a00;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(150,60,0,0.1);
+  }
+  .home-btn:hover { background: #ffe0b2; }
+
+  .status-bar {
+    flex: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 14px;
+    background: #fff3e0;
+    border: 1px solid rgba(200,90,0,0.2);
+    border-radius: 10px;
+    min-height: 36px;
+  }
+  .status-side {
+    display: flex; align-items: center; gap: 6px;
+    font-weight: 700; font-size: 12px;
+    max-width: 30%;
+  }
+  .status-side span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .dot { width: 11px; height: 11px; border-radius: 3px; }
+  .status-msg { font-size: 12px; color: rgba(120,55,0,0.65); text-align: center; flex: 1; padding: 0 6px; }
+
+  .canvas-holder {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-height: 0;
+  }
+  #game-canvas {
+    display: block;
+    width: 680px;
+    height: 440px;
+    max-width: min(680px, 94vw);
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(150,60,0,0.3);
+    border: 1px solid rgba(200,90,0,0.15);
+    touch-action: none;
+  }
+
+  #result-overlay {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 12px;
+    background: rgba(255, 244, 229, 0.96);
+    border-radius: 16px;
+  }
+  .result-disc {
+    width: 92px; height: 92px;
+    border-radius: 12px;
+    background: #ffddb0 center/cover no-repeat;
+    border: 3px solid rgba(200,90,0,0.2);
+    box-shadow: 0 6px 22px rgba(150,60,0,0.25);
+  }
+  .result-name { font-size: 1.3rem; font-weight: 900; max-width: 86%; text-align: center; line-height: 1.3; }
+  .result-sub { color: rgba(120,55,0,0.6); font-size: 0.9rem; letter-spacing: 0.08em; }
+  #result-home-btn {
+    margin-top: 4px;
+    padding: 10px 38px;
+    border: none;
+    border-radius: 22px;
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #ff9800, #ff5722);
+    box-shadow: 0 4px 16px rgba(150,60,0,0.3);
+  }
+
+  .howto2 {
+    flex-shrink: 0;
+    color: rgba(120,55,0,0.55);
+    font-size: 10px;
+    text-align: center;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- ホーム画面：ジャケ写選択                                        -->
+<!-- ============================================================ -->
+<div id="home-screen">
+  <div class="app-title">
+    <div class="sub">CD Otoshi Battle</div>
+    <h1>CD落とし</h1>
+  </div>
+
+  <div class="players-row">
+    <div class="player-panel p0">
+      <h2><span class="dot" style="background:#e04444"></span>プレイヤー1 のCDを選択</h2>
+      <div class="preview-row">
+        <div class="preview-disc" id="preview-0"></div>
+        <div class="preview-text" id="preview-text-0">まだ選んでいません</div>
+      </div>
+      <div class="thumb-grid" id="grid-0"></div>
+    </div>
+
+    <div class="player-panel p1">
+      <h2><span class="dot" style="background:#4488ee"></span>プレイヤー2 のCDを選択</h2>
+      <div class="preview-row">
+        <div class="preview-disc" id="preview-1"></div>
+        <div class="preview-text" id="preview-text-1">まだ選んでいません</div>
+      </div>
+      <div class="thumb-grid" id="grid-1"></div>
+    </div>
+  </div>
+
+  <div class="start-row">
+    <button id="start-btn" disabled>スタート</button>
+  </div>
+
+  <div class="howto">
+    それぞれのプレイヤーが img フォルダの中からジャケ写(CD)を選んでね<br>
+    二人とも選んだら「スタート」でゲーム開始！
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ゲーム画面                                                     -->
+<!-- ============================================================ -->
+<div id="game-screen">
+  <div class="game-wrap">
+    <div class="topbar">
+      <button class="home-btn" id="home-btn-top">← ホームへ</button>
+      <div class="status-bar">
+        <div class="status-side">
+          <div class="dot" id="dot-0" style="background:#e04444"></div>
+          <span id="label-0" style="color:#e04444"></span>
+        </div>
+        <div class="status-msg" id="status-msg">CDを引っ張って弾こう！</div>
+        <div class="status-side">
+          <span id="label-1" style="color:rgba(0,0,0,0.3)"></span>
+          <div class="dot" id="dot-1" style="background:#4488ee"></div>
+        </div>
+      </div>
+      <div class="brand">💿 CD落とし</div>
+    </div>
+
+    <div class="canvas-holder">
+      <canvas id="game-canvas" width="680" height="440"></canvas>
+      <div id="result-overlay">
+        <div class="result-disc" id="result-disc"></div>
+        <div class="result-name" id="result-name"></div>
+        <div class="result-sub">の勝ち！机から落ちなかった！</div>
+        <button id="result-home-btn">ホームへ</button>
+      </div>
+    </div>
+
+    <div class="howto2">
+      CDを引っ張って離す → 弾く／机の外に落ちたら負け！交互に1手ずつ
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ============================================================
+  // ジャケ写一覧（img フォルダの画像）
+  // ============================================================
+  const IMAGES = [
+    "img/al-1.png", "img/al-2.jpg", "img/al-3.jpg", "img/al-4.jpg", "img/al-5.jpg", "img/al-6.jpg",
+    "img/db-1.jpg", "img/db-2.jpg",
+    "img/dig-1.jpg", "img/dig-2.jpg", "img/dig-3.jpg", "img/dig-4.jpg", "img/dig-5.jpg",
+    "img/dig-6.jpeg", "img/dig-7.jpg", "img/dig-8.jpg", "img/dig-9.jpeg", "img/dig-10.jpeg",
+    "img/dig-11.jpg", "img/dig-12.jpg", "img/dig-13.jpeg", "img/dig-14.jpg", "img/dig-15.jpg",
+    "img/dig-16.jpeg", "img/dig-17.jpg", "img/dig-18.jpeg", "img/dig-19.jpg", "img/dig-20.jpg",
+    "img/dig-21.jpeg", "img/dig-22.jpg", "img/dig-23.jpg",
+    "img/mal-1.jpg", "img/mal-2.jpg",
+    "img/sin-1.jpg", "img/sin-2.jpg", "img/sin-3.jpg", "img/sin-4.jpg", "img/sin-5.jpg",
+    "img/sin-6.jpg", "img/sin-7.jpg", "img/sin-8.jpg", "img/sin-9.gif", "img/sin-10.jpg",
+    "img/sin-11.jpg", "img/sin-12.jpg", "img/sin-13.jpg", "img/sin-14.jpg", "img/sin-15.jpg",
+    "img/sin-16.jpeg", "img/sin-17.jpg", "img/sin-18.jpg",
+  ];
+
+  // ジャケ写ごとの曲名/CD名（超ときめき♡宣伝部 ディスコグラフィより）
+  const TITLES = {
+    "img/al-1.png": "どきどき♡クリスマスパーティー vol.2",
+    "img/al-2.jpg": "ときおとめ",
+    "img/al-3.jpg": "ときめきがすべて",
+    "img/al-4.jpg": "ときめく恋と青春",
+    "img/al-5.jpg": "ときめきルールブック",
+    "img/al-6.jpg": "ときめきえがお",
+    "img/db-1.jpg": "Dynamite!! 1 DAY WORLD LEAGUE",
+    "img/db-2.jpg": "どきどきクリスマスパーティー2019",
+    "img/dig-1.jpg": "ツヨクなる",
+    "img/dig-2.jpg": "超ときめき♡宣伝部",
+    "img/dig-3.jpg": "かわいいメモリアル",
+    "img/dig-4.jpg": "Sora",
+    "img/dig-5.jpg": "リトライ、青春!",
+    "img/dig-6.jpeg": "きみにとっての幸せになりたいの",
+    "img/dig-7.jpg": "最上級にかわいいの!",
+    "img/dig-8.jpg": "プリンセスヒーロー",
+    "img/dig-9.jpeg": "こんなあたしはいかがですか",
+    "img/dig-10.jpeg": "SHINY PINK",
+    "img/dig-11.jpg": "うぬぼれくらいでいいじゃない",
+    "img/dig-12.jpg": "ひみつのふふふ",
+    "img/dig-13.jpeg": "Happy Time",
+    "img/dig-14.jpg": "キラキラミライ",
+    "img/dig-15.jpg": "来世でも誇れる人生をっ!",
+    "img/dig-16.jpeg": "あっち向いてキュン",
+    "img/dig-17.jpg": "10000000万%愛♡",
+    "img/dig-18.jpeg": "画面越しのエンジェル",
+    "img/dig-19.jpg": "開花宣言!",
+    "img/dig-20.jpg": "私がチョコです♡",
+    "img/dig-21.jpeg": "絶対的主人公",
+    "img/dig-22.jpg": "どりーむじゃんぼ!",
+    "img/dig-23.jpg": "くらえ、乙女泣き!",
+    "img/mal-1.jpg": "すきすきすきすきすきすきっ!",
+    "img/mal-2.jpg": "ハートギュッと!",
+    "img/sin-1.jpg": "土っキュン♡!!少女",
+    "img/sin-2.jpg": "季節外れのときめき♡サマー",
+    "img/sin-3.jpg": "むてきのうた",
+    "img/sin-4.jpg": "ガンバ!!",
+    "img/sin-5.jpg": "どどどどどりーまー",
+    "img/sin-6.jpg": "DEADHEAT",
+    "img/sin-7.jpg": "ときめき♡宣伝部のVICTORY STORY",
+    "img/sin-8.jpg": "恋のシェイプアップ♡",
+    "img/sin-9.gif": "トゥモロー最強説!!",
+    "img/sin-10.jpg": "STAR",
+    "img/sin-11.jpg": "LOVEイヤイヤ期",
+    "img/sin-12.jpg": "かわいいメモリアル",
+    "img/sin-13.jpg": "最上級にかわいいの!",
+    "img/sin-14.jpg": "世界でいちばんアイドル",
+    "img/sin-15.jpg": "ハニートリガー",
+    "img/sin-16.jpeg": "Twinkle Start",
+    "img/sin-17.jpg": "ハートな胸の内♡",
+    "img/sin-18.jpg": "どりーむじゃんぼ!",
+  };
+
+  // ============================================================
+  // 定数
+  // ============================================================
+  const W = 680, H = 440;
+  const DESK = { x: 34, y: 34, w: W - 68, h: H - 68 }; // 机の天板（この外に出たら落下）
+  const MAX_DIM = 82;   // CDタイルの最大辺の長さ
+  const MIN_DIM = 46;   // 極端な縦横比でも最低これだけは確保する
+
+  const FRICTION    = 0.945;
+  const RESTITUTION = 0.42;
+  const MIN_SPEED   = 0.25;
+  const MAX_PULL    = 100;
+  const POWER       = 0.11;
+  const GRAVITY     = 0.55; // 落下時の重力加速度
+
+  const PLAYER_COLOR = ["#e04444", "#4488ee"];
+
+  function norm(dx, dy) { const l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; }
+
+  // ============================================================
+  // ホーム画面：ジャケ写セレクター
+  // ============================================================
+  const playerChoice = [null, null]; // 選択された画像パス
+  const playerImg    = [null, null]; // 読み込み済み Image オブジェクト
+  const playerShape  = [{ w: 64, h: 64 }, { w: 64, h: 64 }]; // CDタイルの縦横サイズ（ジャケ写の縦横比を反映）
+
+  function titleOf(idx) {
+    const src = playerChoice[idx];
+    return (src && TITLES[src]) || `プレイヤー${idx + 1}`;
+  }
+
+  // ファイル名の接頭辞（al / db / dig / mal / sin）で項目別にグループ分け
+  const CATEGORY_LABELS = {
+    sin: "SINGLE",
+    al:  "ALBUM",
+    mal: "MINI-ALBUM",
+    db:  "DVD&BD",
+    dig: "DIGITAL",
+  };
+  const CATEGORY_ORDER = ["sin", "al", "mal", "db", "dig"];
+
+  function categoryOf(src) {
+    return src.split("/").pop().split("-")[0];
+  }
+
+  function buildGrid(playerIdx) {
+    const grid = document.getElementById("grid-" + playerIdx);
+    const byCategory = {};
+    IMAGES.forEach((src) => {
+      const cat = categoryOf(src);
+      (byCategory[cat] = byCategory[cat] || []).push(src);
+    });
+
+    CATEGORY_ORDER.forEach((cat) => {
+      const list = byCategory[cat];
+      if (!list || !list.length) return;
+
+      const label = document.createElement("div");
+      label.className = "category-label";
+      label.textContent = `${CATEGORY_LABELS[cat]} (${list.length})`;
+      grid.appendChild(label);
+
+      list.forEach((src) => {
+        const el = document.createElement("div");
+        el.className = "thumb";
+        el.style.backgroundImage = `url("${src}")`;
+        el.innerHTML = '<div class="check">✓</div>';
+        el.addEventListener("click", () => selectImage(playerIdx, src, el));
+        grid.appendChild(el);
+      });
+    });
+  }
+
+  function selectImage(playerIdx, src, el) {
+    playerChoice[playerIdx] = src;
+    const grid = document.getElementById("grid-" + playerIdx);
+    grid.querySelectorAll(".thumb.selected").forEach((n) => n.classList.remove("selected"));
+    el.classList.add("selected");
+
+    document.getElementById("preview-" + playerIdx).style.backgroundImage = `url("${src}")`;
+    document.getElementById("preview-text-" + playerIdx).textContent = "選択中: " + (TITLES[src] || src.split("/").pop());
+
+    document.getElementById("start-btn").disabled = !(playerChoice[0] && playerChoice[1]);
+  }
+
+  buildGrid(0);
+  buildGrid(1);
+
+  function loadImage(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(img); // 読み込めなくてもゲームは続行
+      img.src = src;
+    });
+  }
+
+  // ジャケ写の縦横比を反映したCDタイルのサイズを求める（長方形は長方形のまま）
+  function computeShape(img) {
+    const iw = (img && img.naturalWidth) || 1;
+    const ih = (img && img.naturalHeight) || 1;
+    let w, h;
+    if (iw >= ih) { w = MAX_DIM; h = MAX_DIM * ih / iw; }
+    else { h = MAX_DIM; w = MAX_DIM * iw / ih; }
+    return { w: Math.max(w, MIN_DIM), h: Math.max(h, MIN_DIM) };
+  }
+
+  document.getElementById("start-btn").addEventListener("click", async () => {
+    if (!(playerChoice[0] && playerChoice[1])) return;
+    const startBtn = document.getElementById("start-btn");
+    startBtn.disabled = true;
+    startBtn.textContent = "読み込み中...";
+    const [img0, img1] = await Promise.all([loadImage(playerChoice[0]), loadImage(playerChoice[1])]);
+    playerImg[0] = img0;
+    playerImg[1] = img1;
+    playerShape[0] = computeShape(img0);
+    playerShape[1] = computeShape(img1);
+    startBtn.disabled = false;
+    startBtn.textContent = "スタート";
+    goToGame();
+  });
+
+  // ============================================================
+  // 画面遷移
+  // ============================================================
+  function goToHome() {
+    stopLoop();
+    document.getElementById("game-screen").style.display = "none";
+    document.getElementById("home-screen").style.display = "flex";
+    document.getElementById("result-overlay").style.display = "none";
+  }
+
+  function goToGame() {
+    document.getElementById("home-screen").style.display = "none";
+    document.getElementById("game-screen").style.display = "flex";
+    document.getElementById("result-overlay").style.display = "none";
+    resetMatch();
+    startLoop();
+  }
+
+  document.getElementById("home-btn-top").addEventListener("click", goToHome);
+  document.getElementById("result-home-btn").addEventListener("click", goToHome);
+
+  // ============================================================
+  // CD (四角いタイル) 生成
+  // ============================================================
+  function makeCD(x, y, owner, shape) {
+    return { x, y, vx: 0, vy: 0, owner, moving: false, w: shape.w, h: shape.h };
+  }
+
+  // CDの重心（中心点）が机の外に出たら落下
+  function isOutOfDesk(cd) {
+    return (
+      cd.x < DESK.x ||
+      cd.x > DESK.x + DESK.w ||
+      cd.y < DESK.y ||
+      cd.y > DESK.y + DESK.h
+    );
+  }
+
+  // 長方形同士の当たり判定・押し出し・反発
+  function resolveCollision(a, b, s) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const overlapX = (a.w + b.w) / 2 - Math.abs(dx);
+    const overlapY = (a.h + b.h) / 2 - Math.abs(dy);
+    if (overlapX <= 0 || overlapY <= 0) return;
+
+    let nx = 0, ny = 0, overlap = 0;
+    if (overlapX < overlapY) {
+      nx = dx < 0 ? -1 : 1;
+      overlap = overlapX;
+    } else {
+      ny = dy < 0 ? -1 : 1;
+      overlap = overlapY;
+    }
+
+    a.x -= nx * overlap * 0.5; a.y -= ny * overlap * 0.5;
+    b.x += nx * overlap * 0.5; b.y += ny * overlap * 0.5;
+
+    const dvx = a.vx - b.vx, dvy = a.vy - b.vy;
+    const dot = dvx * nx + dvy * ny;
+    if (dot > 0) {
+      const imp = dot * (1 + RESTITUTION) * 0.5;
+      a.vx -= imp * nx; a.vy -= imp * ny;
+      b.vx += imp * nx; b.vy += imp * ny;
+      a.moving = true; b.moving = true;
+      s.shakeT = 14;
+    }
+  }
+
+  // ============================================================
+  // 描画：机
+  // ============================================================
+  function drawFloor(ctx) {
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#ffe3bd");
+    bg.addColorStop(1, "#ffc98a");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawDesk(ctx) {
+    ctx.save();
+    // 影
+    ctx.shadowColor = "rgba(30,30,40,0.28)";
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 12;
+
+    const wood = ctx.createLinearGradient(DESK.x, DESK.y, DESK.x, DESK.y + DESK.h);
+    wood.addColorStop(0, "#cf9c5f");
+    wood.addColorStop(0.5, "#bd8748");
+    wood.addColorStop(1, "#a5713a");
+    ctx.fillStyle = wood;
+    ctx.beginPath();
+    ctx.roundRect(DESK.x, DESK.y, DESK.w, DESK.h, 14);
+    ctx.fill();
+    ctx.restore();
+
+    // 木目
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(DESK.x, DESK.y, DESK.w, DESK.h, 14);
+    ctx.clip();
+    ctx.strokeStyle = "rgba(0,0,0,0.08)";
+    ctx.lineWidth = 2;
+    for (let gy = DESK.y - 10; gy < DESK.y + DESK.h + 10; gy += 16) {
+      ctx.beginPath();
+      ctx.moveTo(DESK.x, gy + Math.sin(gy) * 3);
+      ctx.bezierCurveTo(
+        DESK.x + DESK.w * 0.33, gy + Math.sin(gy * 1.3) * 5,
+        DESK.x + DESK.w * 0.66, gy - Math.sin(gy * 1.1) * 5,
+        DESK.x + DESK.w, gy + Math.sin(gy * 0.8) * 3
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 縁（テーブルの端 = 落下ライン）
+    ctx.beginPath();
+    ctx.roundRect(DESK.x, DESK.y, DESK.w, DESK.h, 14);
+    ctx.strokeStyle = "rgba(255,235,190,0.7)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.roundRect(DESK.x + 3, DESK.y + 3, DESK.w - 6, DESK.h - 6, 11);
+    ctx.strokeStyle = "rgba(0,0,0,0.2)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // ============================================================
+  // 描画：CD（四角いジャケ写タイル）
+  // ============================================================
+  function drawCD(ctx, cd, img, opts) {
+    opts = opts || {};
+    const scale = opts.scale !== undefined ? opts.scale : 1;
+    const alpha = opts.alpha !== undefined ? opts.alpha : 1;
+    const rot   = opts.rot || 0;
+    if (alpha <= 0) return;
+
+    const w = cd.w * scale, h = cd.h * scale;
+    const rad = Math.min(7, w * 0.1, h * 0.1);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cd.x, cd.y);
+    if (rot) ctx.rotate(rot);
+
+    ctx.shadowColor = "rgba(0,0,0,0.3)";
+    ctx.shadowBlur = opts.selected ? 16 : 7;
+    ctx.shadowOffsetY = opts.selected ? 5 : 3;
+
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, rad);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+
+    // ジャケ写（縦横比を保ってカバー表示）
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, rad);
+    ctx.clip();
+    if (img && img.complete && img.naturalWidth > 0) {
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      const s = Math.max(w / iw, h / ih);
+      const dw = iw * s, dh = ih * s;
+      ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+    } else {
+      ctx.fillStyle = "#ccc";
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+    }
+    ctx.restore();
+
+    // 縁取り
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, rad);
+    ctx.strokeStyle = "rgba(0,0,0,0.3)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 選択中(手番)の光る枠
+    if (opts.selected) {
+      ctx.strokeStyle = PLAYER_COLOR[cd.owner];
+      ctx.lineWidth = 3;
+      ctx.shadowColor = PLAYER_COLOR[cd.owner];
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, rad + 3);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // ============================================================
+  // 描画：力矢印
+  // ============================================================
+  function drawPowerArrow(ctx, cd, pullX, pullY) {
+    const dx = pullX - cd.x, dy = pullY - cd.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 6) return;
+
+    const pct = Math.min(d / MAX_PULL, 1);
+    const [fnx, fny] = norm(-dx, -dy);
+    const [px, py] = norm(-fny, fnx);
+
+    const arrowLen = 28 + pct * 68;
+    const shaftW = 11 - pct * 8.5;
+    const headSpread = 20 - pct * 13;
+    const headLen = 13 + pct * 15;
+
+    const rr = Math.round(60 + pct * 195);
+    const gg = Math.round(180 - pct * 120);
+    const bb = Math.round(255 - pct * 200);
+    const col = `rgb(${rr},${gg},${bb})`;
+
+    const tipX = cd.x + fnx * arrowLen;
+    const tipY = cd.y + fny * arrowLen;
+    const shaftEndX = cd.x + fnx * (arrowLen - headLen);
+    const shaftEndY = cd.y + fny * (arrowLen - headLen);
+
+    const arrowPath = (scale = 1) => {
+      ctx.beginPath();
+      ctx.moveTo(cd.x + px * shaftW * 0.5 * scale, cd.y + py * shaftW * 0.5 * scale);
+      ctx.lineTo(shaftEndX + px * shaftW * 0.5 * scale, shaftEndY + py * shaftW * 0.5 * scale);
+      ctx.lineTo(shaftEndX + px * headSpread * scale, shaftEndY + py * headSpread * scale);
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(shaftEndX - px * headSpread * scale, shaftEndY - py * headSpread * scale);
+      ctx.lineTo(shaftEndX - px * shaftW * 0.5 * scale, shaftEndY - py * shaftW * 0.5 * scale);
+      ctx.lineTo(cd.x - px * shaftW * 0.5 * scale, cd.y - py * shaftW * 0.5 * scale);
+      ctx.closePath();
+    };
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    ctx.save();
+    ctx.translate(2, 3);
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = "#000";
+    arrowPath(1);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = col;
+    arrowPath(1);
+    ctx.fill();
+
+    ctx.globalAlpha = 0.45;
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 0.8;
+    arrowPath(1);
+    ctx.stroke();
+
+    ctx.globalAlpha = pct * 0.4;
+    ctx.fillStyle = "#fff";
+    arrowPath(0.42);
+    ctx.fill();
+
+    ctx.globalAlpha = 1;
+
+    // 軌道予測ドット（机の外に出たら消える）
+    const power = d * POWER;
+    let tx = cd.x, ty = cd.y;
+    let tvx = fnx * power, tvy = fny * power;
+    for (let i = 0; i < 42; i++) {
+      tvx *= FRICTION; tvy *= FRICTION;
+      tx += tvx; ty += tvy;
+      if (tx < DESK.x - 10 || tx > DESK.x + DESK.w + 10 || ty < DESK.y - 10 || ty > DESK.y + DESK.h + 10) break;
+      const fade = (1 - i / 42) * 0.55;
+      const dotR = Math.max(3.5 - pct * 1.5 - i * 0.055, 1);
+      ctx.beginPath();
+      ctx.arc(tx, ty, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(80,80,80,${fade})`;
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // ============================================================
+  // ゲーム状態
+  // ============================================================
+  let state = null;
+  let rafId = null;
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+
+  function resetMatch() {
+    state = {
+      cds: [
+        makeCD(DESK.x + DESK.w * 0.28, DESK.y + DESK.h * 0.5, 0, playerShape[0]),
+        makeCD(DESK.x + DESK.w * 0.72, DESK.y + DESK.h * 0.5, 1, playerShape[1]),
+      ],
+      turn: 0,
+      phase: "aim", // aim | flying | falling | over
+      drag: null,
+      winner: null,
+      shakeT: 0,
+      fallIdx: -1,
+      fallT: 0,
+      fallRot: 0,
+      fallRotSpeed: 0,
+      fallWobble: 0,
+      fallTrail: [],
+      fallFlashT: 0,
+    };
+    updateStatusUI();
+  }
+
+  function updateStatusUI(msg) {
+    const msgEl = document.getElementById("status-msg");
+    const label0 = document.getElementById("label-0");
+    const label1 = document.getElementById("label-1");
+    const dot0 = document.getElementById("dot-0");
+    const dot1 = document.getElementById("dot-1");
+
+    if (!state) return;
+
+    if (state.phase === "over") {
+      msgEl.textContent = "";
+    } else if (state.phase === "flying" || state.phase === "falling") {
+      msgEl.textContent = "⚡ 飛んでる…";
+    } else {
+      msgEl.textContent = msg || `『${titleOf(state.turn)}』の番！引っ張って弾こう`;
+    }
+
+    label0.textContent = titleOf(0);
+    label1.textContent = titleOf(1);
+    label0.style.color = state.turn === 0 ? PLAYER_COLOR[0] : "rgba(0,0,0,0.25)";
+    label1.style.color = state.turn === 1 ? PLAYER_COLOR[1] : "rgba(0,0,0,0.25)";
+    dot0.style.boxShadow = state.turn === 0 ? `0 0 10px ${PLAYER_COLOR[0]}` : "none";
+    dot1.style.boxShadow = state.turn === 1 ? `0 0 10px ${PLAYER_COLOR[1]}` : "none";
+  }
+
+  function showResult(winner) {
+    state.winner = winner;
+    state.phase = "over";
+    updateStatusUI();
+
+    const overlay = document.getElementById("result-overlay");
+    document.getElementById("result-disc").style.backgroundImage = `url("${playerChoice[winner]}")`;
+    const nameEl = document.getElementById("result-name");
+    nameEl.textContent = `『${titleOf(winner)}』 🏆`;
+    nameEl.style.color = PLAYER_COLOR[winner];
+    overlay.style.display = "flex";
+  }
+
+  // ============================================================
+  // 更新
+  // ============================================================
+  function update(s) {
+    if (s.phase === "falling") {
+      const cd = s.cds[s.fallIdx];
+
+      // 落下の軌跡をゴースト残像として記録
+      s.fallTrail.push({ x: cd.x, y: cd.y, rot: s.fallRot, w: cd.w, h: cd.h });
+      if (s.fallTrail.length > 6) s.fallTrail.shift();
+
+      // 重力で落下速度を加速しながら、机から飛び出した勢いのまま滑り落ちる
+      cd.vy += GRAVITY;
+      cd.vx *= 0.995;
+      s.fallWobble += 0.35;
+      cd.x += cd.vx + Math.sin(s.fallWobble) * 1.4;
+      cd.y += cd.vy;
+      s.fallRot += s.fallRotSpeed;
+      s.fallRotSpeed *= 1.01; // 落ちるほど回転も速くなる
+      s.fallT++;
+      if (s.fallFlashT > 0) s.fallFlashT--;
+      if (s.shakeT > 0) s.shakeT--;
+
+      const alpha = Math.max(0, 1 - s.fallT / 44);
+      if (alpha <= 0 || cd.y - cd.h / 2 > H + 40 || s.fallT > 70) {
+        showResult(1 - cd.owner);
+      }
+      return;
+    }
+
+    if (s.phase !== "flying") return;
+
+    let anyMoving = false;
+    s.cds.forEach((cd) => {
+      if (!cd.moving) return;
+      cd.vx *= FRICTION; cd.vy *= FRICTION;
+      cd.x += cd.vx; cd.y += cd.vy;
+      const speed = Math.hypot(cd.vx, cd.vy);
+      if (speed < MIN_SPEED) { cd.vx = 0; cd.vy = 0; cd.moving = false; }
+      else anyMoving = true;
+    });
+
+    // CD同士の衝突（長方形の当たり判定）
+    const [a, b] = s.cds;
+    resolveCollision(a, b, s);
+    if (a.moving || b.moving) anyMoving = true;
+
+    if (s.shakeT > 0) s.shakeT--;
+
+    // 机から落ちたか判定 → 重力落下フェーズへ
+    for (const cd of s.cds) {
+      if (isOutOfDesk(cd)) {
+        s.phase = "falling";
+        s.fallIdx = cd.owner;
+        s.fallT = 0;
+        s.fallRot = 0;
+        s.fallRotSpeed = (Math.random() < 0.5 ? -1 : 1) * (0.1 + Math.random() * 0.08);
+        s.fallWobble = 0;
+        s.fallTrail = [];
+        s.fallFlashT = 12;
+        s.shakeT = 22;
+        updateStatusUI();
+        return;
+      }
+    }
+
+    // 全停止 → 次ターン
+    if (!anyMoving) {
+      const next = 1 - s.turn;
+      s.turn = next;
+      s.phase = "aim";
+      updateStatusUI();
+    }
+  }
+
+  // ============================================================
+  // 描画
+  // ============================================================
+  function draw(s) {
+    ctx.save();
+    if (s.shakeT > 0) {
+      ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+    }
+
+    drawFloor(ctx);
+    drawDesk(ctx);
+
+    s.cds.forEach((cd, i) => {
+      if (s.phase === "falling" && i === s.fallIdx) {
+        const alpha = Math.max(0, 1 - s.fallT / 44);
+        const scale = Math.max(0.45, 1 - s.fallT / 80);
+
+        // 落下中の影（遠ざかるほど小さく薄くなる）
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.35;
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.ellipse(cd.x, cd.y, (cd.w * scale) * 0.42, (cd.h * scale) * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 軌跡のゴースト残像
+        s.fallTrail.forEach((t, ti) => {
+          const trailAlpha = alpha * (ti / s.fallTrail.length) * 0.28;
+          drawCD(ctx, t, playerImg[cd.owner], { scale, alpha: trailAlpha, rot: t.rot });
+        });
+
+        drawCD(ctx, cd, playerImg[cd.owner], { scale, alpha, rot: s.fallRot });
+      } else {
+        drawCD(ctx, cd, playerImg[cd.owner], { selected: s.phase === "aim" && cd.owner === s.turn });
+      }
+    });
+
+    // 落下の瞬間のフラッシュ（画面端が一瞬暗くなる）
+    if (s.fallFlashT > 0) {
+      const t = s.fallFlashT / 12;
+      const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.75);
+      vg.addColorStop(0, "rgba(0,0,0,0)");
+      vg.addColorStop(1, `rgba(0,0,0,${t * 0.35})`);
+      ctx.save();
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    if (s.phase === "aim" && s.drag) {
+      const shooter = s.cds[s.turn];
+      drawPowerArrow(ctx, shooter, s.drag.curX, s.drag.curY);
+    }
+
+    // 手番マーカー
+    if (s.phase === "aim" || s.phase === "flying") {
+      const cd = s.cds[s.turn];
+      const markY = cd.y - cd.h / 2 - 16;
+      ctx.save();
+      ctx.fillStyle = PLAYER_COLOR[s.turn];
+      ctx.shadowColor = PLAYER_COLOR[s.turn];
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(cd.x, markY, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("▼", cd.x, markY);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function startLoop() {
+    stopLoop();
+    const loop = () => {
+      update(state);
+      draw(state);
+      rafId = requestAnimationFrame(loop);
+    };
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function stopLoop() {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+
+  // ============================================================
+  // ポインター操作
+  // ============================================================
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: (cx - rect.left) * (W / rect.width),
+      y: (cy - rect.top) * (H / rect.height),
+    };
+  }
+
+  function onDown(e) {
+    e.preventDefault();
+    if (!state || state.phase !== "aim") return;
+    const pos = getPos(e);
+    const shooter = state.cds[state.turn];
+    const margin = 22;
+    if (
+      pos.x > shooter.x - shooter.w / 2 - margin && pos.x < shooter.x + shooter.w / 2 + margin &&
+      pos.y > shooter.y - shooter.h / 2 - margin && pos.y < shooter.y + shooter.h / 2 + margin
+    ) {
+      state.drag = { anchorX: shooter.x, anchorY: shooter.y, curX: pos.x, curY: pos.y };
+    }
+  }
+
+  function onMove(e) {
+    e.preventDefault();
+    if (!state || !state.drag) return;
+    const pos = getPos(e);
+    const dx = pos.x - state.drag.anchorX, dy = pos.y - state.drag.anchorY;
+    const d = Math.hypot(dx, dy);
+    if (d > MAX_PULL) {
+      state.drag.curX = state.drag.anchorX + (dx / d) * MAX_PULL;
+      state.drag.curY = state.drag.anchorY + (dy / d) * MAX_PULL;
+    } else {
+      state.drag.curX = pos.x;
+      state.drag.curY = pos.y;
+    }
+  }
+
+  function onUp(e) {
+    e.preventDefault();
+    if (!state || state.phase !== "aim" || !state.drag) return;
+    const shooter = state.cds[state.turn];
+    const dx = state.drag.curX - state.drag.anchorX;
+    const dy = state.drag.curY - state.drag.anchorY;
+    const d = Math.hypot(dx, dy);
+    state.drag = null;
+    if (d < 8) return;
+
+    const power = Math.min(d, MAX_PULL) * POWER;
+    const [nx, ny] = norm(-dx, -dy);
+    shooter.vx = nx * power;
+    shooter.vy = ny * power;
+    shooter.moving = true;
+    state.phase = "flying";
+    updateStatusUI();
+  }
+
+  canvas.addEventListener("mousedown", onDown);
+  canvas.addEventListener("mousemove", onMove);
+  canvas.addEventListener("mouseup", onUp);
+  canvas.addEventListener("mouseleave", onUp);
+  canvas.addEventListener("touchstart", onDown, { passive: false });
+  canvas.addEventListener("touchmove", onMove, { passive: false });
+  canvas.addEventListener("touchend", onUp, { passive: false });
+})();
+</script>
+</body>
+</html>
