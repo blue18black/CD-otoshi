@@ -9,6 +9,7 @@
   html, body {
     margin: 0; padding: 0;
     height: 100%;
+    height: 100dvh;
     overflow: hidden;
     font-family: system-ui, "Hiragino Kaku Gothic ProN", sans-serif;
     background: linear-gradient(160deg, #ffe8cc, #ffb15c);
@@ -52,6 +53,7 @@
     display: flex;
     flex-direction: column;
     height: 100vh;
+    height: 100dvh;
     max-width: 1000px;
     margin: 0 auto;
     padding: 8px 20px 12px;
@@ -120,6 +122,25 @@
     padding: 4px;
     background: rgba(255,140,0,0.08);
     border-radius: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: #ff9f45 rgba(255,140,0,0.08);
+  }
+  .thumb-grid::-webkit-scrollbar {
+    width: 9px;
+  }
+  .thumb-grid::-webkit-scrollbar-track {
+    background: rgba(255,140,0,0.08);
+    border-radius: 10px;
+  }
+  .thumb-grid::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #ffab40, #ff7a00);
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .thumb-grid::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #ff9800, #ff5722);
+    background-clip: padding-box;
   }
   .thumb {
     position: relative;
@@ -193,6 +214,7 @@
     align-items: center;
     justify-content: center;
     height: 100vh;
+    height: 100dvh;
     padding: 10px 16px;
   }
   .game-wrap {
@@ -314,9 +336,69 @@
     text-align: center;
     line-height: 1.5;
   }
+
+  /* ---------- 回転案内（スマホ縦持ち時は横向きを促す） ---------- */
+  .rotate-hint { display: none; }
+  @media (max-width: 900px) and (orientation: portrait) {
+    .rotate-hint {
+      display: flex;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: linear-gradient(160deg, #ffe8cc, #ffb15c);
+      color: #4a2c0a;
+      text-align: center;
+      padding: 20px;
+    }
+    #home-screen, #game-screen { display: none !important; }
+  }
+  .rotate-hint .icon {
+    font-size: 3rem;
+    animation: rotate-hint-spin 1.6s ease-in-out infinite;
+  }
+  .rotate-hint p {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  @keyframes rotate-hint-spin {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-90deg); }
+  }
+
+  /* ---------- スマホ横持ち（画面が低い時）でもスクロールなしで収まるようコンパクト化 ---------- */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .app-title { padding: 4px 16px 2px; }
+    .app-title .sub { font-size: 8px; }
+    .app-title h1 { font-size: 1.05rem; margin-top: 0; }
+    #home-screen { padding: 4px 14px 6px; }
+    .players-row { margin-top: 4px; gap: 10px; }
+    .player-panel { padding: 6px 8px; }
+    .player-panel h2 { font-size: 0.75rem; margin-bottom: 4px; }
+    .preview-row { margin-bottom: 4px; gap: 6px; }
+    .preview-disc { width: 32px; height: 32px; }
+    .preview-text { font-size: 10px; }
+    .start-row { margin-top: 4px; }
+    #start-btn { padding: 6px 34px; font-size: 0.85rem; }
+    .howto { display: none; }
+
+    #game-screen { padding: 4px 10px; }
+    .game-wrap { gap: 4px; }
+    .howto2 { display: none; }
+  }
 </style>
 </head>
 <body>
+
+<div class="rotate-hint">
+  <div class="icon">📱</div>
+  <p>画面を横にしてください<br>横向きにするとプレイできます</p>
+</div>
 
 <!-- ============================================================ -->
 <!-- ホーム画面：ジャケ写選択                                        -->
