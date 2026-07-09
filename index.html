@@ -292,6 +292,7 @@
     height: 440px;
     max-width: min(680px, 94vw);
     max-height: 100%;
+    aspect-ratio: 680 / 440;
     object-fit: contain;
     border-radius: 16px;
     box-shadow: 0 16px 40px rgba(150,60,0,0.3);
@@ -1196,26 +1197,47 @@
   // ============================================================
   // ポインター操作
   // ============================================================
-  function getPos(e) {
+  // ドラッグ中に掴んでいる指の identifier。他の指が触れても混線しないように追従する
+  let activeTouchId = null;
+
+  function posFromClient(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
-    const cx = e.touches ? e.touches[0].clientX : e.clientX;
-    const cy = e.touches ? e.touches[0].clientY : e.clientY;
     return {
-      x: (cx - rect.left) * (W / rect.width),
-      y: (cy - rect.top) * (H / rect.height),
+      x: (clientX - rect.left) * (W / rect.width),
+      y: (clientY - rect.top) * (H / rect.height),
     };
+  }
+
+  // タッチイベントから、今ドラッグ中の指（未ドラッグ時は最初の指）を取り出す
+  function pickTouch(e) {
+    if (!e.touches) return null;
+    if (activeTouchId === null) return e.touches[0] || null;
+    for (let i = 0; i < e.touches.length; i++) {
+      if (e.touches[i].identifier === activeTouchId) return e.touches[i];
+    }
+    return null;
+  }
+
+  function isTrackedTouchEnd(e) {
+    if (!e.changedTouches) return true; // マウスイベント
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === activeTouchId) return true;
+    }
+    return false;
   }
 
   function onDown(e) {
     e.preventDefault();
-    if (!state || state.phase !== "aim") return;
-    const pos = getPos(e);
+    if (!state || state.phase !== "aim" || state.drag) return; // 既にドラッグ中なら他の指は無視
+    const touch = e.touches ? e.touches[0] : null;
+    const pos = touch ? posFromClient(touch.clientX, touch.clientY) : posFromClient(e.clientX, e.clientY);
     const shooter = state.cds[state.turn];
     const margin = 22;
     if (
       pos.x > shooter.x - shooter.w / 2 - margin && pos.x < shooter.x + shooter.w / 2 + margin &&
       pos.y > shooter.y - shooter.h / 2 - margin && pos.y < shooter.y + shooter.h / 2 + margin
     ) {
+      if (touch) activeTouchId = touch.identifier;
       state.drag = { anchorX: shooter.x, anchorY: shooter.y, curX: pos.x, curY: pos.y };
     }
   }
@@ -1223,7 +1245,14 @@
   function onMove(e) {
     e.preventDefault();
     if (!state || !state.drag) return;
-    const pos = getPos(e);
+    let pos;
+    if (e.touches) {
+      const touch = pickTouch(e);
+      if (!touch) return;
+      pos = posFromClient(touch.clientX, touch.clientY);
+    } else {
+      pos = posFromClient(e.clientX, e.clientY);
+    }
     const dx = pos.x - state.drag.anchorX, dy = pos.y - state.drag.anchorY;
     const d = Math.hypot(dx, dy);
     if (d > MAX_PULL) {
@@ -1238,6 +1267,8 @@
   function onUp(e) {
     e.preventDefault();
     if (!state || state.phase !== "aim" || !state.drag) return;
+    if (!isTrackedTouchEnd(e)) return; // 別の指が離れただけなので無視
+    activeTouchId = null;
     const shooter = state.cds[state.turn];
     const dx = state.drag.curX - state.drag.anchorX;
     const dy = state.drag.curY - state.drag.anchorY;
@@ -1254,6 +1285,14 @@
     updateStatusUI();
   }
 
+  // OSジェスチャ等でタッチが中断された場合もドラッグ状態を必ず解除する（掴んだまま固まる不具合対策）
+  function onCancel(e) {
+    if (!state) return;
+    if (!isTrackedTouchEnd(e)) return;
+    activeTouchId = null;
+    state.drag = null;
+  }
+
   canvas.addEventListener("mousedown", onDown);
   canvas.addEventListener("mousemove", onMove);
   canvas.addEventListener("mouseup", onUp);
@@ -1261,6 +1300,7 @@
   canvas.addEventListener("touchstart", onDown, { passive: false });
   canvas.addEventListener("touchmove", onMove, { passive: false });
   canvas.addEventListener("touchend", onUp, { passive: false });
+  canvas.addEventListener("touchcancel", onCancel, { passive: false });
 })();
 </script>
 </body>
