@@ -1,0 +1,38 @@
+{
+  "id": "/CD-otoshi/",
+  "name": "CD落とし",
+  "short_name": "CD落とし",
+  "description": "好きなジャケ写のCDを引っぱって弾き、相手を机から落とす対戦ゲーム。1人でも2人でも。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#7a3f1d",
+  "theme_color": "#7a3f1d",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "images/app/192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "images/app/512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "images/app/round.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
